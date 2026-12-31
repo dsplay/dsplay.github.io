@@ -153,7 +153,7 @@ All fields are optional.
 | `withholdingPct` | number | Withholding at source, `0` to `100`. |
 | `withholdingFromInvoiceEnabled` | boolean | Deduct the withholding from the invoice (bank slip). |
 | `withholdingFromTaxInvoiceEnabled` | boolean | Deduct the withholding from the tax invoice. |
-| `externalReferenceCode` | string | Your own reference for this customer. |
+| `externalReferenceCode` | string | Your own reference for this customer, in plain text. A JSON object is refused. |
 
 #### `settings`
 
@@ -163,7 +163,7 @@ All fields are optional.
 | `theme` | string | `dsplay-light` or `dsplay-dark`. Default: your project's theme. |
 | `maxTerminals` | integer | Terminals the account can activate; `0` allows none. Absent or `null`: unlimited. Negative values are refused. |
 | `quota` | integer | Storage in **MB**. Default: `256` (also when `null`). `0` is unlimited. |
-| `active` | boolean | Whether the account is active. Default: `false`. |
+| `active` | boolean | Whether the account is active. Default: `false`: its users cannot sign in on your own domain until the account is active, even after [activation](#activation). |
 | `evaluationPeriodDays` | integer | Evaluation period in days. Default: `15`; `0` is no evaluation. Send a number, not a string. |
 | `qrCodesEnabled` | boolean | Enables QR Codes. |
 | `terminalStatusNotificationEnabled` | boolean | Enables terminal status notifications. |
@@ -269,7 +269,9 @@ The response to the request above. `links` has one link for each domain of your 
 
 ### Activation
 
-With `user.active: false`, the user cannot sign in until the link in `data.user.activationLinks` is opened. Deliver that link to the user: opening it activates the account and goes to the sign-in page.
+With `user.active: false`, the user cannot sign in until the link in `data.user.activationLinks` is opened. Deliver that link to the user: opening it activates the user and goes to the sign-in page, on your own domain when your DSPLAY dashboard has one.
+
+The link activates the user, not the account: send `settings.active: true` as well.
 
 ### Errors
 

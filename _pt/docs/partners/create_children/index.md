@@ -155,7 +155,7 @@ Todos os campos são opcionais.
 | `withholdingPct` | number | Imposto retido na fonte, de `0` a `100`. |
 | `withholdingFromInvoiceEnabled` | boolean | Desconta o imposto no boleto. |
 | `withholdingFromTaxInvoiceEnabled` | boolean | Desconta o imposto na nota fiscal. |
-| `externalReferenceCode` | string | A sua própria referência para este cliente. |
+| `externalReferenceCode` | string | A sua própria referência para este cliente, em texto simples. Um objeto JSON é recusado. |
 
 #### `settings`
 
@@ -165,7 +165,7 @@ Todos os campos são opcionais.
 | `theme` | string | `dsplay-light` ou `dsplay-dark`. Padrão: o tema do seu projeto. |
 | `maxTerminals` | integer | Terminais que a conta pode ativar; `0` não permite nenhum. Ausente ou `null`: ilimitado. Valores negativos são recusados. |
 | `quota` | integer | Armazenamento em **MB**. Padrão: `256` (também quando `null`). `0` é ilimitado. |
-| `active` | boolean | Se a conta está ativa. Padrão: `false`. |
+| `active` | boolean | Se a conta está ativa. Padrão: `false`: os usuários dela não conseguem entrar no seu próprio domínio enquanto a conta não estiver ativa, mesmo depois da [ativação](#ativação). |
 | `evaluationPeriodDays` | integer | Período de avaliação em dias. Padrão: `15`; `0` é sem avaliação. Envie um número, não uma string. |
 | `qrCodesEnabled` | boolean | Habilita QR Codes. |
 | `terminalStatusNotificationEnabled` | boolean | Habilita as notificações de status dos terminais. |
@@ -271,7 +271,9 @@ A resposta à requisição acima. `links` tem um link para cada domínio do seu 
 
 ### Ativação
 
-Com `user.active: false`, o usuário não consegue entrar enquanto o link em `data.user.activationLinks` não for aberto. Entregue esse link ao usuário: ao abri-lo, a conta é ativada e ele vai para a página de login.
+Com `user.active: false`, o usuário não consegue entrar enquanto o link em `data.user.activationLinks` não for aberto. Entregue esse link ao usuário: ao abri-lo, o usuário é ativado e vai para a página de login, no seu próprio domínio quando o seu painel DSPLAY tem um.
+
+O link ativa o usuário, não a conta: envie também `settings.active: true`.
 
 ### Erros
 
