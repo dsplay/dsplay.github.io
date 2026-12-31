@@ -4,7 +4,7 @@ nav_order: 1
 ---
 # Custom Registration
 
-As an official DSPLAY partner, you can register child accounts straight from your own website. In this way, the child account is immediatelly attached to yours.
+As an official DSPLAY partner, you can register child accounts from your own website. The child account is attached to yours as soon as it is created.
 
 ## Custom Registration Flow
 
@@ -12,38 +12,40 @@ As an official DSPLAY partner, you can register child accounts straight from you
 
 >**IMPORTANT!**
 >
->The `/createChildAccount` request have to be ALWAYS DONE FROM A BACK-END service because the `projectKey` cannot be exposed on the UI. 
+>Always send the `/createChildAccount` request FROM A BACK-END service: the project key must never be exposed on the UI.
 
-## Endpoint URL
+## Endpoint
 
-If you are an official DSPLAY partner you can see in your project info view the URL you can use to register child accounts.
-
-The URL format is like this:
 ```
-https://manager.dsplay.tv/project/createChildAccount/<your_project_key>
+POST https://api.dsplay.io/project/createChildAccount/<your_project_key>
 ```
+
+`<your_project_key>` is the key of your project, shown in the project information view. Child accounts must be enabled for that project: ask DSPLAY support.
+
+>**Already integrated?** Only the hostname changes, to `api.dsplay.io`.
+
+>**Correction: `payment.frequency`** is the number of **months** between payments (`1` is monthly, `12` is yearly). This page used to describe it as invoices per year, which is the opposite. If you followed that description, check the values your integration sends.
+
+>**Correction: `settings.quota`** is in **MB**. This page used to say bytes: if your integration sends bytes, convert the value.
 
 ## Request
 
 ### Headers
 
-- **`Accept-Language`**
-  - description: The language you want to use to get the validation error messages.
-  - required: `false`
-  - The current supported values are `en_us` (default) and `pt_br`
+- **`Content-Type`**: `application/json`
+- **`Accept-Language`** (optional): messages are in English by default, and in Portuguese when `pt-BR` is the preferred language. It also sets how dates with slashes are read (see [Dates](#dates)).
 
+The body is limited to 64 KB.
 
 ### Example
-
-You must send an `HTTP POST` request like the following:
 
 ```json
 {
   "company": {
     "name": "A Child Account",
-    "website": "https://achildaccount.com",
-    "phone": "+55 11 111 111 111",
-    "email": "main@achildaccount.com",
+    "website": "https://example.com",
+    "phone": "+55 11 5555 0100",
+    "email": "main@example.com",
     "address": {
       "address": "Some Street",
       "number": "100b",
@@ -54,37 +56,31 @@ You must send an `HTTP POST` request like the following:
     }
   },
   "billingInfo": {
-    "accountType": "personal|business",
-    "birthDate": "1980-01-01T00:00:00Z",
-    "taxId": "<your tax id>",
-    "email": "main@myawesomecompany.com",
-    "phone": "+55 22 222 222 222",
+    "accountType": "business",
+    "taxId": "12345678000190",
+    "email": "billing@example.com",
     "address": {
-      "address": "Another Address",
-      "number": "5",
-      "city": "Another City",
-      "state": "Another State",
-      "countryCode": "br",
-      "postalCode": "22222-222",
-      "addressExtra": "Another Neighborhood",
+      "addressExtra": "Some Neighborhood"
     },
     "payment": {
-      "method": "bank-slip|booklet|payment-link|subscription|credit-card|bank-transfer",
-      "frequency": 12,
-      "day": 1,
-      "withholdingPct": 0
+      "method": "bank-slip",
+      "frequency": 1,
+      "day": 10,
+      "dueInterval": 5,
+      "withholdingPct": 0,
+      "externalReferenceCode": "CUST-0001"
     }
   },
   "user": {
-    "name": "Child Company's Main User Name",
-    "email": "manager@achildaccount.com",
-    "username": "manager",
-    "password": "v3ry5tr0ngp455w0rd",
-    "active": true
+    "name": "Child Account Manager",
+    "email": "manager@example.com",
+    "username": "child_manager",
+    "password": "Ch1ld_Acc0unt!",
+    "active": false
   },
   "settings": {
     "timezone": "America/Recife",
-    "theme": "dsplay-light-neutral",
+    "theme": "dsplay-light",
     "maxTerminals": 10,
     "quota": 1024,
     "active": true,
@@ -97,227 +93,226 @@ You must send an `HTTP POST` request like the following:
 
 ### Parameters
 
-- **`company`** (`object`)
-  - `name` (`string`)
-    - required: `true`
-    - description: The name of the new account.
-  - `website` (`string`)
-    - required: `true`
-    - description: The company's website.
-  - `phone` (`string`)
-    - required: `true`
-    - description: The company's phone.
-  - `email` (`string`)
-    - required: `true`
-    - description: The company's main e-mail.
-  - `address` (`object`)
-    - `address` (`string`)
-      - required: `true`
-      - description: The company's address.
-    - `number` (`string`)
-      - required: `true`
-      - description: The company's address number.
-    - `city` (`string`)
-      - required: `true`
-      - description: The company's address city.
-    - `state` (`string`)
-      - required: `true`
-      - description: The company's state.
-    - `countryCode` (`string`)
-      - required: `true`
-      - description: The company's country code. It must be a valid [ISO-3166 2-alpha](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2#Officially_assigned_code_elements) country code
-    - `postalCode` (`string`)
-      - required: `true`
-      - description: The company's postal code.
-- **`billingInfo`** (`object`)
-  - `accountType` (`string`)
-    - required: `true`
-    - description: The account type. Valid values are `personal` or `business`.
-  - `birthDate` (`string`)
-    - required: `true` for `personal` account type
-    - description: The account holder birth date. Must be in [ISO-8601](https://en.wikipedia.org/wiki/ISO_8601) format.
-  - `taxId` (`string`)
-    - required: `true`
-    - description: The account tax ID.
-  - `email` (`string`)
-    - description: The billing e-mail in case it differs of the company's one.
-    - default: `company.email`
-  - `phone` (`string`)
-    - description: The billing phone in case it differs of the company's one.
-    - default: `company.phone`
-  - `address` (`object`)
-    - `address` (`string`)
-      - description: The billing address in case it differs of the company's one.
-    - `number` (`string`)
-      - description: The billing address number in case it differs of the company's one.
-    - `city` (`string`)
-      - description: The billing address city in case it differs of the company's one.
-    - `state` (`string`)
-      - description: The billing address state code in case it differs of the company's one.
-    - `countryCode` (`string`)
-      - description: The billing address country code in case it differs of the company's one. It must be a valid [ISO-3166 2-alpha](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2#Officially_assigned_code_elements) country code
-    - `postalCode` (`string`)
-      - description: The billing address postal code in case it differs of the company's one
-    - `addressExtra` (`string`)
-      - required: `true` if `countryCode` is `br`
-      - description: The billing address neighborhood
-  - `payment` (`object`)
-    - `method` (`string`)
-      - required: `true`
-      - description: The preferred payment mnethod. Valid values are: `bank-slip`, `booklet`, `payment-link`, `subscription`, `credit-card` or `bank-transfer`
-    - `frequency` (`float`)
-      - required: `true`
-      - description: The number of invoices this customer will receive per year. Some examples: 
-        - `0.5`means 2-yearly invoice
-        - `1` means yearly invoice
-        - `3` means quarterly invoice and so one
-        - `6` means biannual invoice
-        - `12` means monthly invoice
-    - `day` (`integer`)
-      - required: `true`
-      - description: The preferred day for payment.
-    - `withholdingPct` (`float`)
-      - required: `true`
-      - description: The percentage of withholding on the source.
-  - **`user`** (`object`)
-    - `name` (`string`)
-      - required: `true`
-      - description: The name of the child company account's main user.
-    - `email` (`string`)
-      - required: `true`
-      - description: The e-mail of the child company account's main user.
-    - `username` (`string`)
-      - required: `true`
-      - description: The username of the child company account's main user.
-    - `password` (`string`)
-      - required: `true`
-      - description: The password of the child company account's main user.
-    - `active` (`boolean`)
-      - description: If the user will be active or not after it's creation.
-      - default: `false`
-  - **`settings`** (`object`)
-    - `timezone` (`string`)
-      - required: `true`
-      - description: The value must be a valid [Unix Timezone]().
-    - `theme` (`string`)
-      - required: `true`
-      - description: The account's UI theme. Valid values are: `dsplay-light`, `dsplay-neutral-light`, `dsplay-dark` or `classic`.
-      - default: DSPLAY Partner's theme will applied automatically to they children of none is specified
-    - `maxTerminals` (`integer`)
-      - required: `true`
-      - description: The maximum number of terminals the child account is able to activate. You can pass `null` for unlimited.
-    - `quota` (`integer`)
-      - required: `true`
-      - description: The maximum storage space (in bytes) the child account is able to use. You can pass `null` for unlimited.
-    - `active` (`boolean`)
-      - required: `true`
-      - description: If the child account will be active or not after it's creation.
-    - `evaluationPeriodDays` (`integer`)
-      - required: `true`
-      - description: The evaluation period (in days) of the child account.
-    - `qrCodesEnabled` (`boolean`)
-      - required: `true`
-      - description: If the child account has QR Codes functionality enabled.
-    - `terminalStatusNotificationEnabled` (`boolean`)
-      - required: `true`
-      - description: If the child account has terminal status notifications enabled.
+Only the fields marked **required** must be sent. Flags are `true` or `false` and default to `false`. Text fields take up to 255 characters unless stated otherwise, and no emoji.
 
+#### `user`
+
+| Field | Type | Description |
+|:--|:--|:--|
+| `username` | string | **Required.** 3 to 45 characters: lowercase letters, numbers and `_`. |
+| `name` | string | **Required.** Name of the account's main user. |
+| `email` | string | **Required.** E-mail of the main user. |
+| `password` | string | **Required.** 8 to 100 characters: letters (no accents), numbers and `_ ! @ # $ % & ( ) *`. Weak passwords are refused; mixing lowercase, uppercase and numbers or symbols avoids it. |
+| `active` | boolean | `false` (default): the user signs in only after [activation](#activation). |
+
+Username and e-mail must not be in use.
+
+#### `company`
+
+| Field | Type | Description |
+|:--|:--|:--|
+| `name` | string | **Required.** Name of the new account. |
+| `website` | string | A URL. `http://` is added when there is no scheme. |
+| `phone` | string | Digits, spaces and `-`, with an optional leading `+`. Up to 45 characters. |
+| `email` | string | Default: `user.email`. |
+| `address.address` | string | **Required.** Street. |
+| `address.number` | string | **Required.** Up to 10 characters. |
+| `address.city` | string | **Required.** Up to 100 characters. |
+| `address.state` | string | **Required.** Up to 100 characters. |
+| `address.countryCode` | string | **Required.** [ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2#Officially_assigned_code_elements) code, e.g. `br`. |
+| `address.postalCode` | string | Up to 45 characters. |
+
+#### `billingInfo`
+
+| Field | Type | Description |
+|:--|:--|:--|
+| `accountType` | string | **Required.** `personal` or `business`. |
+| `taxId` | string | **Required.** Up to 200 characters. Stored in lowercase, with letters and numbers only. |
+| `birthDate` | string | **Required** for `personal`. Full ISO 8601 date and time, e.g. `1980-01-01T00:00:00Z`. |
+| `name` | string | Default: `company.name`. Up to 200 characters. |
+| `email` | string | Default: `company.email`. Separate several addresses with commas. |
+| `phone` | string | Default: `company.phone`. |
+| `address.address` | string | Default: company's. |
+| `address.number` | string | Default: company's. Up to 45 characters. |
+| `address.city` | string | Default: company's. |
+| `address.state` | string | Default: company's. |
+| `address.countryCode` | string | Default: company's. |
+| `address.postalCode` | string | Default: company's. |
+| `address.addressExtra` | string | Neighborhood. **Required** when the billing country is `br`. |
+
+#### `billingInfo.payment`
+
+All fields are optional.
+
+| Field | Type | Description |
+|:--|:--|:--|
+| `method` | string | `bank-slip`, `booklet`, `payment-link`, `subscription`, `credit-card` or `bank-transfer`. |
+| `frequency` | integer | **Months** between payments: `1` monthly, `3` quarterly, `6` every six months, `12` yearly. From `1` to `24`; send whole numbers. |
+| `day` | integer | Preferred payment day, `1` to `31`. |
+| `dueInterval` | integer | Payment due interval in days, `1` to `31`. |
+| `withholdingPct` | number | Withholding at source, `0` to `100`. |
+| `withholdingFromInvoiceEnabled` | boolean | Deduct the withholding from the invoice (bank slip). |
+| `withholdingFromTaxInvoiceEnabled` | boolean | Deduct the withholding from the tax invoice. |
+| `externalReferenceCode` | string | Your own reference for this customer, in plain text. A JSON object is refused. |
+
+#### `settings`
+
+| Field | Type | Description |
+|:--|:--|:--|
+| `timezone` | string | **Required.** A [time zone identifier](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) such as `America/Recife`, case-sensitive. |
+| `theme` | string | `dsplay-light` or `dsplay-dark`. Default: your project's theme. |
+| `maxTerminals` | integer | Terminals the account can activate; `0` allows none. Absent or `null`: unlimited. Negative values are refused. |
+| `quota` | integer | Storage in **MB**. Default: `256` (also when `null`). `0` is unlimited. |
+| `active` | boolean | Whether the account is active. Default: `false`: its users cannot sign in on your own domain until the account is active, even after [activation](#activation). |
+| `evaluationPeriodDays` | integer | Evaluation period in days. Default: `15`; `0` is no evaluation. Send a number, not a string. |
+| `qrCodesEnabled` | boolean | Enables QR Codes. |
+| `terminalStatusNotificationEnabled` | boolean | Enables terminal status notifications. |
+| `autoBillingEnabled` | boolean | Generates invoices automatically. |
+| `autoLatePaymentBlockEnabled` | boolean | Blocks the account automatically on late payment. |
+| `activationDate` | string | Activation [date](#dates). |
+| `gracePeriodEndDate` | string | End of the grace period, a [date](#dates). |
+
+### Dates
+
+`settings.activationDate` and `settings.gracePeriodEndDate` take `yyyy-MM-dd`, which always works. Dates with slashes are read as `MM/dd/yyyy`, or as `dd/MM/yyyy` when `Accept-Language` is `pt-BR`.
+
+`billingInfo.birthDate` is different: it only takes a full ISO 8601 date and time.
 
 ## Response
 
+The HTTP status equals the `status` field.
+
 ### Success Example
+
+The response to the request above. `links` has one link for each domain of your project, plus the one on `app.dsplay.tv`.
 
 ```json
 {
   "status": 200,
   "data": {
     "parent": {
-      "id": "1",
+      "id": 1,
       "name": "My Awesome Company"
     },
     "project": {
-      "name": "A Child Account",
       "id": 19,
-      "key": "7c08662f0eeb0946801b24dc999b4714e1810f99b4871601c49e51de82a9865d",
+      "name": "A Child Account",
+      "key": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
       "address": {
         "address": "Some Street",
         "number": "100b",
         "city": "Some City",
         "state": "Some State",
-        "countryCode": "br",
         "country": "Brazil",
+        "countryCode": "br",
         "postalCode": "11111-111"
       },
-      
-      "creation": "2023-05-31T00:00:00+00:00",
-      "expiration": "2023-06-18T00:00:00+00:00",
+      "creation": "2027-01-15T00:00:00+00:00",
+      "expiration": "2027-01-30T00:00:00+00:00",
       "active": true,
       "evaluation": true,
       "qrCodesEnabled": true,
-      "theme": "dsplay-light-neutral",
-      "parentId": "1",
+      "autoBillingEnabled": false,
+      "autoLatePaymentBlockEnabled": false,
+      "theme": "dsplay-light",
+      "parentId": 1,
       "maxTerminals": 10,
       "quota": 1024,
-      "terminalStatusNotificationEnabled": true,
+      "terminalStatusNotificationEnabled": false,
       "links": [
-        "http:\/\/ds.myawesomecompany.com\/project\/19",
-        "https:\/\/manager.dsplay.tv\/project\/19"
+        "https://signage.example.com/project/19",
+        "https://app.dsplay.tv/project/19"
       ]
     },
     "billingInfo": {
-      "accountType": "personal",
-      "taxId": "<your tax id>",
-      "email": "main@achildaccount.com",
-      "phone": "+55 22 222 222 222",
+      "accountType": "business",
+      "birthDate": null,
+      "taxId": "12345678000190",
+      "email": "billing@example.com",
+      "phone": "+55 11 5555 0100",
       "address": {
-        "address": "Another Address",
-        "number": "5",
-        "city": "Another City",
-        "state": "Another State",
-        "countryCode": "br",
+        "address": "Some Street",
+        "number": "100b",
+        "city": "Some City",
+        "state": "Some State",
         "country": "Brazil",
-        "postalCode": "22222-222",
-        "addressExtra": "Another Neighborhood",
+        "countryCode": "br",
+        "postalCode": "11111-111",
+        "addressExtra": "Some Neighborhood"
       },
       "payment": {
         "method": "bank-slip",
-        "frequency": 12,
-        "day": 1,
-        "withholdingPct": 0
+        "frequency": 1,
+        "day": 10,
+        "due_interval": 5,
+        "withholdingPct": 0,
+        "withholdingFromInvoiceEnabled": false,
+        "withholdingFromTaxInvoiceEnabled": false,
+        "externalReferenceCode": "CUST-0001"
       }
     },
     "user": {
       "id": 25,
-      "name": "Child Company's Main User Name",
-      "email": "manager@achildaccount.com",
-      "username": "manager",
-      "registration": "2023-05-31T00:00:00+00:00",
+      "name": "Child Account Manager",
+      "username": "child_manager",
+      "email": "manager@example.com",
+      "registration": "2027-01-15T00:00:00+00:00",
       "active": false,
-      "activationCode": "64775e8f5b989",
+      "activationCode": "0123456789abcdef0123456789abcdef",
       "activationLinks": [
-        "http:\/\/ds.myawesomecompany.com\/user\/activate?email=manager%40achildaccount.com&activationCode=64775e8f5b989",
-        "https:\/\/manager.dsplay.tv\/user\/activate?email=manager%40achildaccount.com&activationCode=64775e8f5b989"
+        "https://api.dsplay.io/user/activate?email=manager%40example.com&activationCode=0123456789abcdef0123456789abcdef"
       ]
     }
   }
 }
 ```
 
-### Error Example
+### Activation
+
+With `user.active: false`, the user cannot sign in until the link in `data.user.activationLinks` is opened. Deliver that link to the user: opening it activates the user and goes to the sign-in page, on your own domain when your DSPLAY dashboard has one.
+
+The link activates the user, not the account: send `settings.active: true` as well.
+
+### Errors
+
+| Status | `message` | Cause |
+|:--|:--|:--|
+| 400 | `Invalid parent key` | Wrong key, or child accounts are not enabled for your project: ask DSPLAY support. |
+| 400 | `Validation Errors` | One or more fields were refused, listed in `errors`. |
+| 404 | `Not found` | A method other than `POST`. |
+| 413 | `Request too large` | The body is over 64 KB. |
+| 429 | `Too many requests. Try again in a minute.` | Rate limit. Wait for the `Retry-After` header. |
+| 500 | `Error creating the new account!` | Failure on our side. |
+
+`errors` is an empty list (`[]`) when no field is at fault. Otherwise it is grouped by `user`, `project`, `billingInfo` and `settings`, with a list of messages per field. The exception is `settings.evaluationPeriodDays`, a plain string. Rely on the status and the keys, not on the message text.
 
 ```json
 {
   "status": 400,
-  "message": "Validation errors",
+  "message": "Validation Errors",
   "errors": {
     "user": {
       "username": [
         "Username already taken"
       ],
       "email": [
-        "E-mail already taken"
+        "Email already taken"
       ]
     }
   }
 }
 ```
+
+The keys in `errors` do not always match the request. Fields of `company` and of `settings` are reported under `project`, except `evaluationPeriodDays`. These names change:
+
+| Request field | Key in `errors` |
+|:--|:--|
+| `user.password` | `user.newPassword` |
+| `company.address.address`, `.number` | `project.address`, `project.addressNum` |
+| `company.address.postalCode` | `project.zipcode` |
+| `settings.qrCodesEnabled` | `project.qrcodesEnabled` |
+| `billingInfo.taxId` | `billingInfo.taxNumber` |
+| `billingInfo.address.number`, `.postalCode` | `billingInfo.addressNum`, `billingInfo.zipcode` |
+| `billingInfo.address` (other fields) | `billingInfo.<field>`, e.g. `billingInfo.city` |
+| `billingInfo.payment.method`, `.frequency`, `.day`, `.dueInterval` | `billingInfo.paymentMethod`, `.paymentFrequency`, `.paymentDay`, `.paymentDueInterval` |
+| `billingInfo.payment` (other fields) | `billingInfo.<field>`, e.g. `billingInfo.withholdingPct` |
