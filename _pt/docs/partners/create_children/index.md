@@ -6,7 +6,7 @@ title: Cadastro personalizado
 ---
 # Cadastro personalizado
 
-Como parceiro oficial da DSPLAY, você pode cadastrar contas filhas direto do seu próprio site. Dessa forma, a conta filha fica vinculada à sua imediatamente.
+Como parceiro oficial da DSPLAY, você pode cadastrar contas filhas a partir do seu próprio site. A conta filha fica vinculada à sua assim que é criada.
 
 ## Fluxo de cadastro personalizado
 
@@ -14,38 +14,40 @@ Como parceiro oficial da DSPLAY, você pode cadastrar contas filhas direto do se
 
 >**IMPORTANTE!**
 >
->A requisição `/createChildAccount` deve SEMPRE SER FEITA A PARTIR DE UM SERVIÇO BACK-END, porque a `projectKey` não pode ser exposta na UI.
+>Envie a requisição `/createChildAccount` SEMPRE A PARTIR DE UM SERVIÇO BACK-END: a chave do projeto nunca pode ser exposta na UI.
 
-## URL do endpoint
+## Endpoint
 
-Se você é um parceiro oficial da DSPLAY, a URL para cadastrar contas filhas aparece na visualização de informações do seu projeto.
-
-O formato da URL é este:
 ```
-https://manager.dsplay.tv/project/createChildAccount/<sua_project_key>
+POST https://api.dsplay.io/project/createChildAccount/<sua_project_key>
 ```
+
+`<sua_project_key>` é a chave do seu projeto, exibida na visualização de informações do projeto. As contas filhas precisam estar habilitadas nesse projeto: fale com o suporte da DSPLAY.
+
+>**Já tem uma integração?** Muda apenas o nome do host, para `api.dsplay.io`.
+
+>**Correção: `payment.frequency`** é o número de **meses** entre os pagamentos (`1` é mensal, `12` é anual). Esta página descrevia o campo como o número de faturas por ano, que é o contrário. Se você seguiu aquela descrição, confira os valores que a sua integração envia.
+
+>**Correção: `settings.quota`** é em **MB**. Esta página dizia bytes: se a sua integração envia bytes, converta o valor.
 
 ## Requisição
 
 ### Headers
 
-- **`Accept-Language`**
-  - descrição: O idioma em que você quer receber as mensagens de erro de validação.
-  - obrigatório: `false`
-  - Os valores suportados atualmente são `en_us` (padrão) e `pt_br`
+- **`Content-Type`**: `application/json`
+- **`Accept-Language: pt-BR`** (opcional): as mensagens vêm em português quando `pt-BR` é o idioma preferido, e em inglês por padrão. Também define como as datas com barras são lidas (veja [Datas](#datas)).
 
+O corpo da requisição é limitado a 64 KB.
 
 ### Exemplo
-
-Você deve enviar uma requisição `HTTP POST` como a seguinte:
 
 ```json
 {
   "company": {
     "name": "A Child Account",
-    "website": "https://achildaccount.com",
-    "phone": "+55 11 111 111 111",
-    "email": "main@achildaccount.com",
+    "website": "https://example.com",
+    "phone": "+55 11 5555 0100",
+    "email": "main@example.com",
     "address": {
       "address": "Some Street",
       "number": "100b",
@@ -56,37 +58,31 @@ Você deve enviar uma requisição `HTTP POST` como a seguinte:
     }
   },
   "billingInfo": {
-    "accountType": "personal|business",
-    "birthDate": "1980-01-01T00:00:00Z",
-    "taxId": "<seu id fiscal>",
-    "email": "main@myawesomecompany.com",
-    "phone": "+55 22 222 222 222",
+    "accountType": "business",
+    "taxId": "12345678000190",
+    "email": "billing@example.com",
     "address": {
-      "address": "Another Address",
-      "number": "5",
-      "city": "Another City",
-      "state": "Another State",
-      "countryCode": "br",
-      "postalCode": "22222-222",
-      "addressExtra": "Another Neighborhood",
+      "addressExtra": "Some Neighborhood"
     },
     "payment": {
-      "method": "bank-slip|booklet|payment-link|subscription|credit-card|bank-transfer",
-      "frequency": 12,
-      "day": 1,
-      "withholdingPct": 0
+      "method": "bank-slip",
+      "frequency": 1,
+      "day": 10,
+      "dueInterval": 5,
+      "withholdingPct": 0,
+      "externalReferenceCode": "CUST-0001"
     }
   },
   "user": {
-    "name": "Child Company's Main User Name",
-    "email": "manager@achildaccount.com",
-    "username": "manager",
-    "password": "v3ry5tr0ngp455w0rd",
-    "active": true
+    "name": "Child Account Manager",
+    "email": "manager@example.com",
+    "username": "child_manager",
+    "password": "Ch1ld_Acc0unt!",
+    "active": false
   },
   "settings": {
     "timezone": "America/Recife",
-    "theme": "dsplay-light-neutral",
+    "theme": "dsplay-light",
     "maxTerminals": 10,
     "quota": 1024,
     "active": true,
@@ -99,227 +95,224 @@ Você deve enviar uma requisição `HTTP POST` como a seguinte:
 
 ### Parâmetros
 
-- **`company`** (`object`)
-  - `name` (`string`)
-    - obrigatório: `true`
-    - descrição: O nome da nova conta.
-  - `website` (`string`)
-    - obrigatório: `true`
-    - descrição: O site da empresa.
-  - `phone` (`string`)
-    - obrigatório: `true`
-    - descrição: O telefone da empresa.
-  - `email` (`string`)
-    - obrigatório: `true`
-    - descrição: O e-mail principal da empresa.
-  - `address` (`object`)
-    - `address` (`string`)
-      - obrigatório: `true`
-      - descrição: O endereço da empresa.
-    - `number` (`string`)
-      - obrigatório: `true`
-      - descrição: O número do endereço da empresa.
-    - `city` (`string`)
-      - obrigatório: `true`
-      - descrição: A cidade do endereço da empresa.
-    - `state` (`string`)
-      - obrigatório: `true`
-      - descrição: O estado da empresa.
-    - `countryCode` (`string`)
-      - obrigatório: `true`
-      - descrição: O código do país da empresa. Deve ser um código de país válido no padrão [ISO-3166 2-alpha](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2#Officially_assigned_code_elements)
-    - `postalCode` (`string`)
-      - obrigatório: `true`
-      - descrição: O código postal da empresa.
-- **`billingInfo`** (`object`)
-  - `accountType` (`string`)
-    - obrigatório: `true`
-    - descrição: O tipo da conta. Os valores válidos são `personal` ou `business`.
-  - `birthDate` (`string`)
-    - obrigatório: `true` para o tipo de conta `personal`
-    - descrição: A data de nascimento do titular da conta. Deve estar no formato [ISO-8601](https://en.wikipedia.org/wiki/ISO_8601).
-  - `taxId` (`string`)
-    - obrigatório: `true`
-    - descrição: O ID fiscal da conta.
-  - `email` (`string`)
-    - descrição: O e-mail de cobrança, caso seja diferente do da empresa.
-    - padrão: `company.email`
-  - `phone` (`string`)
-    - descrição: O telefone de cobrança, caso seja diferente do da empresa.
-    - padrão: `company.phone`
-  - `address` (`object`)
-    - `address` (`string`)
-      - descrição: O endereço de cobrança, caso seja diferente do da empresa.
-    - `number` (`string`)
-      - descrição: O número do endereço de cobrança, caso seja diferente do da empresa.
-    - `city` (`string`)
-      - descrição: A cidade do endereço de cobrança, caso seja diferente da da empresa.
-    - `state` (`string`)
-      - descrição: O código do estado do endereço de cobrança, caso seja diferente do da empresa.
-    - `countryCode` (`string`)
-      - descrição: O código do país do endereço de cobrança, caso seja diferente do da empresa. Deve ser um código de país válido no padrão [ISO-3166 2-alpha](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2#Officially_assigned_code_elements)
-    - `postalCode` (`string`)
-      - descrição: O código postal do endereço de cobrança, caso seja diferente do da empresa
-    - `addressExtra` (`string`)
-      - obrigatório: `true` se `countryCode` for `br`
-      - descrição: O bairro do endereço de cobrança
-  - `payment` (`object`)
-    - `method` (`string`)
-      - obrigatório: `true`
-      - descrição: O método de pagamento preferido. Os valores válidos são: `bank-slip`, `booklet`, `payment-link`, `subscription`, `credit-card` ou `bank-transfer`
-    - `frequency` (`float`)
-      - obrigatório: `true`
-      - descrição: O número de faturas que este cliente receberá por ano. Alguns exemplos:
-        - `0.5` significa uma fatura a cada 2 anos
-        - `1` significa fatura anual
-        - `3` significa fatura quadrimestral, e assim por diante
-        - `6` significa fatura semestral
-        - `12` significa fatura mensal
-    - `day` (`integer`)
-      - obrigatório: `true`
-      - descrição: O dia preferido para pagamento.
-    - `withholdingPct` (`float`)
-      - obrigatório: `true`
-      - descrição: O percentual de retenção na fonte.
-  - **`user`** (`object`)
-    - `name` (`string`)
-      - obrigatório: `true`
-      - descrição: O nome do usuário principal da conta da empresa filha.
-    - `email` (`string`)
-      - obrigatório: `true`
-      - descrição: O e-mail do usuário principal da conta da empresa filha.
-    - `username` (`string`)
-      - obrigatório: `true`
-      - descrição: O nome de usuário do usuário principal da conta da empresa filha.
-    - `password` (`string`)
-      - obrigatório: `true`
-      - descrição: A senha do usuário principal da conta da empresa filha.
-    - `active` (`boolean`)
-      - descrição: Se o usuário ficará ativo ou não após a criação.
-      - padrão: `false`
-  - **`settings`** (`object`)
-    - `timezone` (`string`)
-      - obrigatório: `true`
-      - descrição: O valor deve ser um [Unix Timezone]() válido.
-    - `theme` (`string`)
-      - obrigatório: `true`
-      - descrição: O tema da UI da conta. Os valores válidos são: `dsplay-light`, `dsplay-neutral-light`, `dsplay-dark` ou `classic`.
-      - padrão: O tema do Parceiro DSPLAY é aplicado automaticamente às suas contas filhas se nenhum for especificado
-    - `maxTerminals` (`integer`)
-      - obrigatório: `true`
-      - descrição: O número máximo de terminais que a conta filha pode ativar. Passe `null` para ilimitado.
-    - `quota` (`integer`)
-      - obrigatório: `true`
-      - descrição: O espaço máximo de armazenamento (em bytes) que a conta filha pode usar. Passe `null` para ilimitado.
-    - `active` (`boolean`)
-      - obrigatório: `true`
-      - descrição: Se a conta filha ficará ativa ou não após a criação.
-    - `evaluationPeriodDays` (`integer`)
-      - obrigatório: `true`
-      - descrição: O período de avaliação (em dias) da conta filha.
-    - `qrCodesEnabled` (`boolean`)
-      - obrigatório: `true`
-      - descrição: Se a conta filha tem a funcionalidade de QR Codes habilitada.
-    - `terminalStatusNotificationEnabled` (`boolean`)
-      - obrigatório: `true`
-      - descrição: Se a conta filha tem as notificações de status de terminal habilitadas.
+Só os campos marcados como **obrigatório** precisam ser enviados. Os campos booleanos são `true` ou `false` e o padrão é `false`. Campos de texto aceitam até 255 caracteres, salvo indicação contrária, e não aceitam emoji.
 
+#### `user`
+
+| Campo | Tipo | Descrição |
+|:--|:--|:--|
+| `username` | string | **Obrigatório.** De 3 a 45 caracteres: letras minúsculas, números e `_`. |
+| `name` | string | **Obrigatório.** Nome do usuário principal da conta. |
+| `email` | string | **Obrigatório.** E-mail do usuário principal. |
+| `password` | string | **Obrigatório.** De 8 a 100 caracteres: letras (sem acentos), números e `_ ! @ # $ % & ( ) *`. Senhas fracas são recusadas; misturar minúsculas, maiúsculas e números ou símbolos evita isso. |
+| `active` | boolean | `false` (padrão): o usuário só consegue entrar depois da [ativação](#ativação). |
+
+O nome de usuário e o e-mail não podem estar em uso.
+
+#### `company`
+
+| Campo | Tipo | Descrição |
+|:--|:--|:--|
+| `name` | string | **Obrigatório.** Nome da nova conta. |
+| `website` | string | Uma URL. `http://` é acrescentado quando não há esquema. |
+| `phone` | string | Dígitos, espaços e `-`, com um `+` opcional no início. Até 45 caracteres. |
+| `email` | string | Padrão: `user.email`. |
+| `address.address` | string | **Obrigatório.** Logradouro. |
+| `address.number` | string | **Obrigatório.** Até 10 caracteres. |
+| `address.city` | string | **Obrigatório.** Até 100 caracteres. |
+| `address.state` | string | **Obrigatório.** Até 100 caracteres. |
+| `address.countryCode` | string | **Obrigatório.** Código [ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2#Officially_assigned_code_elements), como `br`. |
+| `address.postalCode` | string | Até 45 caracteres. |
+
+#### `billingInfo`
+
+| Campo | Tipo | Descrição |
+|:--|:--|:--|
+| `accountType` | string | **Obrigatório.** `personal` ou `business`. |
+| `taxId` | string | **Obrigatório.** Até 200 caracteres. É armazenado em minúsculas, só com letras e números. |
+| `birthDate` | string | **Obrigatório** para `personal`. Data e hora completas em ISO 8601, como `1980-01-01T00:00:00Z`. |
+| `name` | string | Padrão: `company.name`. Até 200 caracteres. |
+| `email` | string | Padrão: `company.email`. Separe vários endereços com vírgulas. |
+| `phone` | string | Padrão: `company.phone`. |
+| `address.address` | string | Padrão: o da empresa. |
+| `address.number` | string | Padrão: o da empresa. Até 45 caracteres. |
+| `address.city` | string | Padrão: a da empresa. |
+| `address.state` | string | Padrão: o da empresa. |
+| `address.countryCode` | string | Padrão: o da empresa. |
+| `address.postalCode` | string | Padrão: o da empresa. |
+| `address.addressExtra` | string | Bairro. **Obrigatório** quando o país de cobrança é `br`. |
+
+#### `billingInfo.payment`
+
+Todos os campos são opcionais.
+
+| Campo | Tipo | Descrição |
+|:--|:--|:--|
+| `method` | string | `bank-slip`, `booklet`, `payment-link`, `subscription`, `credit-card` ou `bank-transfer`. |
+| `frequency` | integer | **Meses** entre os pagamentos: `1` mensal, `3` trimestral, `6` semestral, `12` anual. De `1` a `24`; envie números inteiros. |
+| `day` | integer | Dia preferido para pagamento, de `1` a `31`. |
+| `dueInterval` | integer | Intervalo de vencimento em dias, de `1` a `31`. |
+| `withholdingPct` | number | Imposto retido na fonte, de `0` a `100`. |
+| `withholdingFromInvoiceEnabled` | boolean | Desconta o imposto no boleto. |
+| `withholdingFromTaxInvoiceEnabled` | boolean | Desconta o imposto na nota fiscal. |
+| `externalReferenceCode` | string | A sua própria referência para este cliente. |
+
+#### `settings`
+
+| Campo | Tipo | Descrição |
+|:--|:--|:--|
+| `timezone` | string | **Obrigatório.** Um [identificador de fuso horário](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) como `America/Recife`, respeitando maiúsculas e minúsculas. |
+| `theme` | string | `dsplay-light` ou `dsplay-dark`. Padrão: o tema do seu projeto. |
+| `maxTerminals` | integer | Terminais que a conta pode ativar; `0` não permite nenhum. Ausente ou `null`: ilimitado. Valores negativos são recusados. |
+| `quota` | integer | Armazenamento em **MB**. Padrão: `256` (também quando `null`). `0` é ilimitado. |
+| `active` | boolean | Se a conta está ativa. Padrão: `false`. |
+| `evaluationPeriodDays` | integer | Período de avaliação em dias. Padrão: `15`; `0` é sem avaliação. Envie um número, não uma string. |
+| `qrCodesEnabled` | boolean | Habilita QR Codes. |
+| `terminalStatusNotificationEnabled` | boolean | Habilita as notificações de status dos terminais. |
+| `autoBillingEnabled` | boolean | Gera faturas automaticamente. |
+| `autoLatePaymentBlockEnabled` | boolean | Bloqueia a conta automaticamente por atraso no pagamento. |
+| `activationDate` | string | [Data](#datas) de ativação. |
+| `gracePeriodEndDate` | string | Fim do período de carência, uma [data](#datas). |
+
+### Datas
+
+`settings.activationDate` e `settings.gracePeriodEndDate` aceitam `yyyy-MM-dd`, que sempre funciona. Datas com barras são lidas como `MM/dd/yyyy`, ou como `dd/MM/yyyy` quando o `Accept-Language` é `pt-BR`.
+
+`billingInfo.birthDate` é diferente: só aceita data e hora completas em ISO 8601.
 
 ## Resposta
 
+O status HTTP é igual ao campo `status`.
+
 ### Exemplo de sucesso
+
+A resposta à requisição acima. `links` tem um link para cada domínio do seu projeto, além do link em `app.dsplay.tv`.
 
 ```json
 {
   "status": 200,
   "data": {
     "parent": {
-      "id": "1",
+      "id": 1,
       "name": "My Awesome Company"
     },
     "project": {
-      "name": "A Child Account",
       "id": 19,
-      "key": "7c08662f0eeb0946801b24dc999b4714e1810f99b4871601c49e51de82a9865d",
+      "name": "A Child Account",
+      "key": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
       "address": {
         "address": "Some Street",
         "number": "100b",
         "city": "Some City",
         "state": "Some State",
-        "countryCode": "br",
         "country": "Brazil",
+        "countryCode": "br",
         "postalCode": "11111-111"
       },
-      
-      "creation": "2023-05-31T00:00:00+00:00",
-      "expiration": "2023-06-18T00:00:00+00:00",
+      "creation": "2027-01-15T00:00:00+00:00",
+      "expiration": "2027-01-30T00:00:00+00:00",
       "active": true,
       "evaluation": true,
       "qrCodesEnabled": true,
-      "theme": "dsplay-light-neutral",
-      "parentId": "1",
+      "autoBillingEnabled": false,
+      "autoLatePaymentBlockEnabled": false,
+      "theme": "dsplay-light",
+      "parentId": 1,
       "maxTerminals": 10,
       "quota": 1024,
-      "terminalStatusNotificationEnabled": true,
+      "terminalStatusNotificationEnabled": false,
       "links": [
-        "http:\/\/ds.myawesomecompany.com\/project\/19",
-        "https:\/\/manager.dsplay.tv\/project\/19"
+        "https://signage.example.com/project/19",
+        "https://app.dsplay.tv/project/19"
       ]
     },
     "billingInfo": {
-      "accountType": "personal",
-      "taxId": "<seu id fiscal>",
-      "email": "main@achildaccount.com",
-      "phone": "+55 22 222 222 222",
+      "accountType": "business",
+      "birthDate": null,
+      "taxId": "12345678000190",
+      "email": "billing@example.com",
+      "phone": "+55 11 5555 0100",
       "address": {
-        "address": "Another Address",
-        "number": "5",
-        "city": "Another City",
-        "state": "Another State",
-        "countryCode": "br",
+        "address": "Some Street",
+        "number": "100b",
+        "city": "Some City",
+        "state": "Some State",
         "country": "Brazil",
-        "postalCode": "22222-222",
-        "addressExtra": "Another Neighborhood",
+        "countryCode": "br",
+        "postalCode": "11111-111",
+        "addressExtra": "Some Neighborhood"
       },
       "payment": {
         "method": "bank-slip",
-        "frequency": 12,
-        "day": 1,
-        "withholdingPct": 0
+        "frequency": 1,
+        "day": 10,
+        "due_interval": 5,
+        "withholdingPct": 0,
+        "withholdingFromInvoiceEnabled": false,
+        "withholdingFromTaxInvoiceEnabled": false,
+        "externalReferenceCode": "CUST-0001"
       }
     },
     "user": {
       "id": 25,
-      "name": "Child Company's Main User Name",
-      "email": "manager@achildaccount.com",
-      "username": "manager",
-      "registration": "2023-05-31T00:00:00+00:00",
+      "name": "Child Account Manager",
+      "username": "child_manager",
+      "email": "manager@example.com",
+      "registration": "2027-01-15T00:00:00+00:00",
       "active": false,
-      "activationCode": "64775e8f5b989",
+      "activationCode": "0123456789abcdef0123456789abcdef",
       "activationLinks": [
-        "http:\/\/ds.myawesomecompany.com\/user\/activate?email=manager%40achildaccount.com&activationCode=64775e8f5b989",
-        "https:\/\/manager.dsplay.tv\/user\/activate?email=manager%40achildaccount.com&activationCode=64775e8f5b989"
+        "https://api.dsplay.io/user/activate?email=manager%40example.com&activationCode=0123456789abcdef0123456789abcdef"
       ]
     }
   }
 }
 ```
 
-### Exemplo de erro
+### Ativação
+
+Com `user.active: false`, o usuário não consegue entrar enquanto o link em `data.user.activationLinks` não for aberto. Entregue esse link ao usuário: ao abri-lo, a conta é ativada e ele vai para a página de login.
+
+### Erros
+
+| Status | `message` | Causa |
+|:--|:--|:--|
+| 400 | `Chave de projeto pai inválida` | Chave errada, ou contas filhas não habilitadas no seu projeto: fale com o suporte da DSPLAY. |
+| 400 | `Erros de Validação` | Um ou mais campos foram recusados, listados em `errors`. |
+| 404 | `Não encontrado` | Um método diferente de `POST`. |
+| 413 | `Requisição muito grande` | O corpo passa de 64 KB. |
+| 429 | `Muitas requisições. Tente novamente em um minuto.` | Limite de requisições. Aguarde o tempo do header `Retry-After`. |
+| 500 | `Erro ao criar a nova conta!` | Falha do nosso lado. |
+
+`errors` é uma lista vazia (`[]`) quando nenhum campo tem problema. Caso contrário, é agrupado por `user`, `project`, `billingInfo` e `settings`, com uma lista de mensagens por campo. A exceção é `settings.evaluationPeriodDays`, uma string simples. Baseie-se no status e nas chaves, não no texto da mensagem.
 
 ```json
 {
   "status": 400,
-  "message": "Erros de validação",
+  "message": "Erros de Validação",
   "errors": {
     "user": {
       "username": [
-        "Nome de usuário já em uso"
+        "Login já utilizado"
       ],
       "email": [
-        "E-mail já em uso"
+        "Email já utilizado"
       ]
     }
   }
 }
 ```
+
+As chaves em `errors` nem sempre são iguais às da requisição. Os campos de `company` e de `settings` aparecem em `project`, exceto `evaluationPeriodDays`. Estes nomes mudam:
+
+| Campo na requisição | Chave em `errors` |
+|:--|:--|
+| `user.password` | `user.newPassword` |
+| `company.address.address`, `.number` | `project.address`, `project.addressNum` |
+| `company.address.postalCode` | `project.zipcode` |
+| `settings.qrCodesEnabled` | `project.qrcodesEnabled` |
+| `billingInfo.taxId` | `billingInfo.taxNumber` |
+| `billingInfo.address.number`, `.postalCode` | `billingInfo.addressNum`, `billingInfo.zipcode` |
+| `billingInfo.address` (demais campos) | `billingInfo.<campo>`, como `billingInfo.city` |
+| `billingInfo.payment.method`, `.frequency`, `.day`, `.dueInterval` | `billingInfo.paymentMethod`, `.paymentFrequency`, `.paymentDay`, `.paymentDueInterval` |
+| `billingInfo.payment` (demais campos) | `billingInfo.<campo>`, como `billingInfo.withholdingPct` |
